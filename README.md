@@ -1,2 +1,71 @@
 # PaisePair
-Offline INR invoice and payment matching. Compare two CSV files in a browser or with Node.js, and review ambiguous entries before posting.
+
+Compare two INR spreadsheets offline. PaisePair pairs each invoice with at most one payment and shows why the remaining records need attention. It runs from a single HTML file or the command line.
+
+## Try the sample in a browser
+
+1. Open [PaisePair.html](./PaisePair.html) on GitHub and choose **Download raw file**. Open the saved file in a recent browser with JavaScript enabled.
+2. The sample includes seven fictional invoices and eight payments. With a three-day window, four pairs total **₹50,290.50**, five individual records need review and two have no match.
+3. Select **Review** and search for `Banyan`. Two payments could cover the same ₹5,800 invoice. All three records stay visible so you can check the source documents.
+4. Choose **Import CSVs** to download example files or compare your own. **Export all results** saves every record, including those hidden by the current filter.
+
+The app makes no network requests. It keeps the comparison in memory. Use **Clear & load sample** or close the tab when finished. Input files and downloaded reports remain on your device. Keep real records outside the repository.
+
+## Prepare the CSV files
+
+Save each table as comma-separated UTF-8. Use one row per transaction. Each file needs a header and at least one data row. The limit is 20,000 data rows and 5 MB per file.
+
+**Invoices**
+
+```csv
+id,date,party,amount,reference
+INV-101,2026-04-02,Marigold Print,"14,750.00",PO-12
+INV-102,2026-04-05,Indigo Paper,3260.50,
+```
+
+**Payments**
+
+```csv
+id,date,party,amount,reference
+PAY-501,02/04/2026,Marigold Print,14750,PO-12
+PAY-502,06/04/2026,Indigo Paper,3260.50,
+```
+
+| Column | What to enter |
+| --- | --- |
+| `id` | A unique invoice or payment ID within the file |
+| `date` | A calendar date in YYYY-MM-DD or DD/MM/YYYY format, from 1900 onward |
+| `party` | The same counterparty name in both files |
+| `amount` | A positive INR value up to ₹100 crore with at most two decimal places. Quote values containing commas. |
+| `reference` | Optional. Use a shared identifier such as a purchase order when available on both sides. |
+
+Column order can differ. Extra columns are ignored. Each ID, party and reference can have up to 200 characters. When importing the report into a spreadsheet, treat identifiers as text to preserve leading zeros.
+
+## How to read the report
+
+The matcher groups entries by party and exact amount in paise. It ignores case and extra whitespace in party names and references. It checks both sides of the date window, including the endpoints. Payments can precede invoices.
+
+| Result | Rule |
+| --- | --- |
+| Matched | Each entry is the other's only candidate. When both supply a reference, the references agree. |
+| Review | Either side has competing candidates, or both references are present and conflict. A reference alone cannot break a tie. |
+| Unmatched | No entry on the other side has the same party and amount within the date window. |
+
+A matched pair occupies one result row. All other entries have a row each. The matched total counts each invoice once. Check proposed matches against source documents before posting. Split payments, batches, net deductions, refunds and currency conversion require manual reconciliation.
+
+## Command line
+
+Download the repository and use Node.js 24 or newer. The CLI reads the same matching engine from the adjacent HTML file. No package installation is needed.
+
+```sh
+node cli.cjs invoices.csv payments.csv results.csv 3
+node --test test.cjs
+```
+
+The optional final argument sets the date window in whole days from 0 to 365. It defaults to 3. The CLI refuses to overwrite an existing report.
+
+## Contributing
+
+See [CONTRIBUTING.md](./CONTRIBUTING.md) for the test workflow and how to report a mismatch safely. The initial implementation was built with AI assistance. All examples are fictional.
+
+[MIT license](./LICENSE)

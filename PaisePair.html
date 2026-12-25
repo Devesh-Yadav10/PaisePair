@@ -1,0 +1,354 @@
+<!doctype html>
+<html lang="en-IN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; form-action 'none'; base-uri 'none'; connect-src 'none'">
+<title>PaisePair • Invoice reconciliation</title>
+<style>
+:root{--ink:#152e32;--teal:#08685a;--muted:#546d70;--line:#dce4df;--wash:#f4f6f2;--gold:#885009;--red:#a03838}
+*{box-sizing:border-box}body{margin:0;background:var(--wash);color:var(--ink);font:15px/1.5 "Segoe UI",system-ui,sans-serif}
+main,header>div{max-width:1200px;margin:auto;padding:0 4%}header{background:#103934;color:white}header>div,.bar,.actions,.logo,.pages,.local{display:flex;align-items:center;gap:10px}header>div,.bar,.pages{justify-content:space-between;flex-wrap:wrap}header>div{height:68px}
+.logo{font-size:22px;font-weight:650;letter-spacing:-.9px}.logo svg{width:34px}.local{font-size:13px;color:#d1ece2}.local svg{width:18px}
+h1,h2,p{margin:0}h1{font-size:clamp(27px,3vw,36px);letter-spacing:-1.3px;line-height:1.2;font-weight:650}h2{font-size:20px;letter-spacing:-.45px}
+p,small,.quiet,.pages{color:var(--muted);font-size:14px}.intro{margin:36px 0 24px}.intro p{margin-top:7px}.actions{flex-wrap:wrap}
+button,input,select{font:inherit;color:inherit}select,input,button{border:1px solid #cbd7d1;background:white;border-radius:8px;padding:9px 14px;font-size:14px}button{font-weight:600;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:7px;white-space:nowrap}
+button:hover:not(:disabled),select:hover{background:#e8f0eb;border-color:#95b5a6}button:disabled{opacity:.45;cursor:default}.primary{background:var(--teal);color:white;border-color:var(--teal)}.primary:hover:not(:disabled){background:#075448}
+:focus-visible{outline:3px solid #6096d2;outline-offset:2px}.text{background:transparent;color:var(--teal);border-color:transparent;padding:6px 8px}.pill,.badge{display:inline-flex;align-items:center;font-size:12px;padding:4px 10px;border-radius:6px;font-weight:600;white-space:nowrap}
+.pill{background:#e5eee8;letter-spacing:.3px;color:#23584d}.settings{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin:12px 0}.settings label{font-size:14px}.settings select{margin-left:7px;padding:7px;background:transparent}
+.cards{display:grid;grid-template-columns:1.25fr 1fr 1fr 1fr;gap:14px;margin:14px 0 23px}.card,.panel,dialog{background:white;border:1px solid var(--line);border-radius:14px}
+.card{padding:18px 21px;min-width:0;overflow-wrap:anywhere}.card b{font-size:clamp(22px,2.3vw,31px);display:block;font-weight:620;letter-spacing:-1px;font-variant-numeric:tabular-nums;margin:4px 0}.card span{font-size:14px;font-weight:600}.card small{display:block;font-size:13px}.card:first-child{background:#144b43;border-color:#144b43;color:white}.card:first-child small{color:#d6ece4}.card:nth-child(3) b{color:var(--gold)}.card:last-child b{color:var(--red)}
+.panel{overflow:hidden}nav{display:flex;flex-wrap:wrap;gap:4px}nav button{padding:7px 11px;border-color:transparent;color:var(--muted)}nav button[aria-pressed=true]{background:#dcf0e7;color:#075f51}
+.controls{padding:17px 20px}#query{width:min(100%,270px)}.scroll{overflow:auto}table{border-collapse:collapse;width:100%;min-width:850px;text-align:left;font-size:14px}td,th{padding:12px 16px;border-block:1px solid #e6ebe7;vertical-align:middle;overflow-wrap:anywhere;max-width:270px}
+th{background:#f6f8f6;font-size:11px;letter-spacing:1px;color:var(--muted);text-transform:uppercase;font-weight:650;white-space:nowrap}td:first-child,th:first-child{padding-left:22px}td:last-child{font-size:13px;color:var(--muted);min-width:160px}
+td small{display:block;font-size:12px;line-height:1.6}tbody tr:hover{background:#fbfcfa}.money{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums;font-weight:600}
+.Matched{color:#00644c;background:#e0f5eb}.Review{color:var(--gold);background:#fff0d3}.Unmatched{color:var(--red);background:#fce9e7}
+.pages{padding:12px 20px}.pages button{padding:6px 12px}.note{margin:18px 0 36px;font-size:13px}.note summary{cursor:pointer;font-weight:600;color:var(--teal)}.note p{margin-top:6px;max-width:850px}
+dialog{max-width:min(94vw,600px);padding:25px;color:var(--ink);box-shadow:0 16px 80px #051b2033}dialog::backdrop{background:#10282570}dialog p{margin:10px 0}dialog label{display:block;font-weight:600;margin-top:14px}input[type=file]{width:100%;margin-top:5px;font-size:14px;font-weight:400}dialog .bar{margin-top:15px}.error{color:var(--red);font-weight:600}code{font-size:13px;background:#eff3ef;padding:2px 4px}#notice{font-size:13px;overflow-wrap:anywhere}#notice:empty{display:none}
+@media(max-width:860px){.cards{grid-template-columns:1fr 1fr;gap:10px}.intro{margin:24px 0 14px}.controls{padding:12px}.card{padding:14px}.settings{gap:6px}.intro>.actions{margin-top:5px}}
+@media(max-width:550px){.local{font-size:11px;gap:4px}.logo{font-size:19px}.card b{font-size:21px}header>div{height:58px}.card span,.card small{font-size:12px}nav{gap:0}nav button{font-size:12px;padding:7px}.controls input{flex:1 1 100%}.pages{padding:10px;font-size:12px}.note p{font-size:13px}dialog{padding:18px}.actions{gap:5px}.intro button{font-size:13px}}
+</style>
+</head>
+<body>
+<header><div>
+<div class="logo"><svg viewBox="0 0 36 36" fill="none" aria-hidden="true"><path d="M4 23V8h15a7 7 0 0 1 0 14h-6" stroke="#a7edbf" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><path d="M32 13v15H17a7 7 0 0 1 0-14h6" stroke="white" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg>PaisePair</div>
+<span class="local"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="4.5" y="10" width="15" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3m-4 4v3"/></svg>Runs on this device</span>
+</div></header>
+<main>
+<section class="bar intro"><div><h1>Invoice reconciliation</h1><p>Compare invoices with payments in INR and review exceptions.</p></div>
+<div class="actions"><button id="import" class="primary"><svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M10 13V2M5 7l5-5 5 5M3 12v5h14v-5"/></svg>Import CSVs</button><button id="export">Export all results</button></div></section>
+<div class="settings"><div class="actions"><span class="pill" id="mode">Sample data</span><span id="counts" class="quiet"></span><button id="clear" class="text" hidden>Clear &amp; load sample</button></div>
+<label>Date window<select id="days"><option value="0">Same day</option><option value="1">± 1 day</option><option value="3" selected>± 3 days</option><option value="7">± 7 days</option><option value="15">± 15 days</option><option value="30">± 30 days</option></select></label></div>
+<p id="notice" role="status"></p>
+<section class="cards" aria-live="polite">
+<div class="card"><span>Matched amount</span><b id="amount"></b><small id="fraction"></small></div>
+<div class="card"><span>Matched pairs</span><b id="pairs"></b><small>One invoice, one payment</small></div>
+<div class="card"><span>Needs review</span><b id="reviews"></b><small>Competing or conflicting records</small></div>
+<div class="card"><span>Unmatched</span><b id="unpaired"></b><small id="split"></small></div>
+</section>
+<section class="panel" aria-label="Reconciliation results">
+<div class="bar controls"><nav aria-label="Show results"><button aria-pressed="true">All</button><button aria-pressed="false">Matched</button><button aria-pressed="false">Review</button><button aria-pressed="false">Unmatched</button></nav>
+<input id="query" type="search" aria-label="Search party, ID or reference" placeholder="Search party, ID or reference"></div>
+<div class="scroll" tabindex="0" role="region" aria-label="Scrollable results">
+<table><thead><tr><th>Party</th><th>Invoice</th><th>Payment</th><th class="money">Amount</th><th>Status</th><th>Reason</th></tr></thead><tbody id="rows"></tbody></table></div>
+<div class="pages"><span id="range" aria-live="polite"></span><div class="actions"><button id="prev">Previous</button><button id="next">Next</button></div></div>
+</section>
+<details class="note"><summary>How does matching work?</summary><p>Both sides must have the same party and amount, fall within the selected date window and have only one possible partner each. A shared reference must agree when both rows supply one. Party and reference comparisons ignore case and extra spaces.</p><p>Matched pairs appear once. Every review or unmatched entry gets its own row. Amounts count each matched invoice once. Totals and exports include all results, even when filtered. Check the source documents before posting. Closing the page clears the working session.</p></details>
+<noscript>Enable JavaScript to compare CSV files locally.</noscript>
+</main>
+<dialog id="dialog" aria-labelledby="dialogTitle">
+<h2 id="dialogTitle">Import two CSV files</h2>
+<p>Use one UTF-8 file for invoices and one for payments. Enter positive INR amounts and a unique ID per record. Use <strong>DD/MM/YYYY</strong> or <strong>YYYY-MM-DD</strong>.</p>
+<p>Required headers are <code>id, date, party, amount</code>. Add <code>reference</code> only for a shared key such as a purchase order. Other columns are ignored.</p>
+<div class="actions"><button class="text" id="invTemplate">Invoice example ↓</button><button class="text" id="payTemplate">Payment example ↓</button></div>
+<label>Invoices<input type="file" id="invoiceInput" accept=".csv,text/csv"></label>
+<label>Payments<input type="file" id="paymentInput" accept=".csv,text/csv"></label>
+<p id="err" class="error" role="alert"></p>
+<p>Files stay in memory. Loading both files replaces the current session. The limit is 5 MB and 20,000 records per file.</p>
+<div class="bar"><button id="cancel">Cancel</button><button id="run" class="primary">Compare files</button></div>
+</dialog>
+<script id="engine">
+'use strict';
+// This pure module runs in the browser and in the command-line tool.
+const PaisePair = (() => {
+  const required = ['id', 'date', 'party', 'amount'];
+  const normal = value => value.normalize('NFC').trim().replace(/\s+/gu, ' ').toLowerCase();
+  function fail(message) { throw new Error(message); }
+
+  // Read quoted UTF-8 CSV, including escaped quotes, CRLFs and multiline fields.
+  function csv(text) {
+    if (text.length > 5000000) fail('Use a CSV under 5 MB.');
+    text = text.replace(/^\uFEFF/, '').replace(/\r\n?/g, '\n');
+    const rows = [];
+    let cell = '', row = [], quoted = false, closed = false;
+    for (let i = 0; i <= text.length; i++) {
+      const c = i === text.length ? '\n' : text[i];
+      if (quoted) {
+        if (c !== '"') cell += c;
+        else if (text[i+1] === '"') { cell += '"'; i++; }
+        else { quoted = false; closed = true; }
+      } else if (c === ',' || c === '\n') {
+        row.push(cell.trim());
+        if (row.length > 100) fail('Too many columns. Keep only the needed fields.');
+        cell = ''; closed = false;
+        if (c === '\n') {
+          if (row.some(Boolean)) rows.push(row);
+          if (rows.length > 20001) fail('Limit each table to 20,000 entries.');
+          row = [];
+        }
+      } else if (c === '"' && cell === '' && !closed) quoted = true;
+      else if (closed && /[ \t]/.test(c)) continue;
+      else if (closed || c === '"') fail('Misplaced quote in record ' + (rows.length+1) + '.');
+      else cell += c;
+    }
+    if (quoted) fail('Missing closing quote in the CSV.');
+    return rows;
+  }
+
+  function paise(value) {
+    const s = value.replace(/^(?:₹|INR)\s*/i, '');
+    if (!/^(?:\d+|\d{1,3}(?:,\d{3})+|\d{1,2}(?:,\d{2})+,\d{3})(?:\.\d{1,2})?$/.test(s)) return null;
+    const parts = s.replaceAll(',', '').split('.');
+    const n = Number(parts[0]) * 100 + Number((parts[1] || '').padEnd(2, '0'));
+    return Number.isSafeInteger(n) && n > 0 && n <= 100000000000 ? n : null;
+  }
+
+  function day(value) {
+    const iso = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
+    const local = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(value);
+    if (!iso && !local) return null;
+    const [y,m,d] = (iso ? iso.slice(1) : local.slice(1).reverse()).map(Number);
+    const t = new Date(Date.UTC(y,m-1,d));
+    return y >= 1900 && t.getUTCFullYear() === y && t.getUTCMonth() === m-1 &&
+      t.getUTCDate() === d ? t.getTime()/86400000 : null;
+  }
+
+  function parse(text, label) {
+    let rows;
+    try { rows = csv(text); } catch(e) { fail(label + ' • ' + e.message); }
+    if (rows.length < 2) fail(label + ' needs a header and at least one record.');
+    const headers = rows.shift().map(normal);
+    if (new Set(headers).size !== headers.length || headers.includes('')) fail(label + ' needs unique, non-empty column names.');
+    const missing = required.filter(k => !headers.includes(k));
+    if (missing.length) fail(label + ' missing columns — ' + missing.join(', '));
+    const ids = new Set();
+    return rows.map((row,index) => {
+      const at = label + ' • record ' + (index + 2) + ' • ';
+      if (row.length !== headers.length) fail(at + 'Column count differs from the header. Quote amounts containing commas.');
+      const get = k => row[headers.indexOf(k)] || '';
+      const id = get('id'), party = get('party'), date = get('date'), ref = get('reference');
+      const amount = paise(get('amount')), time = day(date);
+      if (!id || !party) fail(at + 'Enter both ID and party.');
+      if ([id,party,ref].some(x => x.length > 200 || x.includes('\0'))) fail(at + 'Check ID, party and reference. Maximum 200 characters each.');
+      if (ids.has(normal(id))) fail(at + 'Duplicate ID. Give each record a unique ID.');
+      ids.add(normal(id));
+      if (amount === null) fail(at + 'Use positive INR, at most two decimals and up to ₹1,00,00,00,000.');
+      if (time === null) fail(at + 'Use a valid YYYY-MM-DD or DD/MM/YYYY date.');
+      return {id, party, date, ref, amount, time, key: JSON.stringify([normal(party), amount])};
+    });
+  }
+
+  // Count candidates in both directions without producing a huge cross-product.
+  function indexByKey(rows) {
+    const groups = new Map();
+    for (const r of rows) {
+      if (!groups.has(r.key)) groups.set(r.key, []);
+      groups.get(r.key).push(r);
+    }
+    for (const group of groups.values()) group.sort((a,b) => a.time - b.time);
+    return groups;
+  }
+  function lowerBound(group, t) {
+    let lo = 0, hi = group.length;
+    while (lo < hi) {
+      const mid = (lo + hi) >>> 1;
+      if (group[mid].time < t) lo = mid + 1;
+      else hi = mid;
+    }
+    return lo;
+  }
+  function options(r, groups, days) {
+    const group = groups.get(r.key) || [];
+    const start = lowerBound(group, r.time - days);
+    const count = lowerBound(group, r.time + days + 1) - start;
+    return {count, only: count === 1 ? group[start] : null,
+      ids: group.slice(start, start + Math.min(4, count)).map(q => q.id)};
+  }
+  function compare(invoicesText, paymentsText, days = 3) {
+    if (!Number.isInteger(days) || days < 0 || days > 365) fail('Choose a whole number from 0 to 365 days.');
+    const invoices = parse(invoicesText, 'Invoices'), payments = parse(paymentsText, 'Payments');
+    const iGroups = indexByKey(invoices), pGroups = indexByKey(payments);
+    const matched = new Set(), rows = [];
+    function assess(entry, invoiceSide) {
+      if (matched.has(entry)) return;
+      const candidates = options(entry, invoiceSide ? pGroups : iGroups, days);
+      const other = candidates.only;
+      let status = 'Review', reason;
+      if (!candidates.count) {
+        status = 'Unmatched';
+        reason = 'No equal party and amount within ' + days + (days === 1 ? ' day' : ' days');
+      } else if (!other) {
+        reason = candidates.count + ' candidates • ' + candidates.ids.join(', ') + (candidates.count > 4 ? ' …' : '');
+      } else if (options(other, invoiceSide ? iGroups : pGroups, days).count !== 1) {
+        reason = other.id + ' has multiple candidates';
+      } else if (entry.ref && other.ref && normal(entry.ref) !== normal(other.ref)) {
+        reason = 'Reference differs from ' + other.id;
+      } else {
+        if (!invoiceSide) fail('Inconsistent pairing. Check both files.');
+        matched.add(other);
+        status = 'Matched';
+        const gap = Math.abs(other.time - entry.time);
+        reason = (gap === 0 ? 'Same day' : gap + (gap === 1 ? ' day apart' : ' days apart')) +
+          (entry.ref && other.ref ? ' • same reference' : ' • unique pair');
+      }
+      rows.push({status, reason, invoice: invoiceSide ? entry : null,
+        payment: invoiceSide ? (status === 'Matched' ? other : null) : entry});
+    }
+    for (const i of invoices) assess(i, true);
+    for (const p of payments) assess(p, false);
+    return rows;
+  }
+
+  // CSV quoting alone does not neutralize spreadsheet formulas.
+  function quote(s) {
+    s = String(s);
+    if (/^[\s\u0000-\u001f\ufeff]*[=+\-@＝＋－＠]/u.test(s)) s = "'" + s;
+    return '"' + s.replaceAll('"','""') + '"';
+  }
+  function exportCSV(rows) {
+    const data = [['Status','Invoice ID','Invoice date','Invoice party','Invoice amount INR','Invoice reference',
+      'Payment ID','Payment date','Payment party','Payment amount INR','Payment reference','Reason']];
+    const fields = x => x ? [x.id,x.date,x.party,(x.amount/100).toFixed(2),x.ref] : ['','','','',''];
+    for (const row of rows) data.push([row.status,...fields(row.invoice),...fields(row.payment),row.reason]);
+    return '\uFEFF' + data.map(r => r.map(quote).join(',')).join('\r\n') + '\r\n';
+  }
+  const samples = [
+    'id,date,party,amount,reference\n' +
+    'INV-101,2026-04-02,Marigold Print,14750.00,PO-12\n' +
+    'INV-102,2026-04-05,Indigo Paper,3260.50,\n' +
+    'INV-103,2026-04-07,Banyan Studio,5800.00,\n' +
+    'INV-104,2026-04-08,North Pier,24000.00,PO-18\n' +
+    'INV-105,2026-04-09,Indigo Paper,6400.00,\n' +
+    'INV-106,2026-04-11,Coral Press,4500.00,PO-21\n' +
+    'INV-107,2026-04-13,River Loom,8280.00,PO-23\n',
+    'id,date,party,amount,reference\n' +
+    'PAY-501,2026-04-02,Marigold Print,14750,PO-12\n' +
+    'PAY-502,2026-04-06,Indigo Paper,3260.50,\n' +
+    'PAY-503,2026-04-06,Banyan Studio,5800,\n' +
+    'PAY-504,2026-04-08,Banyan Studio,5800,\n' +
+    'PAY-505,2026-04-10,North Pier,24000,PO-18\n' +
+    'PAY-506,2026-04-12,Coral Press,4500,PO-22\n' +
+    'PAY-507,2026-04-13,River Loom,8280,PO-23\n' +
+    'PAY-508,2026-04-19,Sunline Supply,710,\n'
+  ];
+  return {compare, exportCSV, samples};
+})();
+</script>
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+const money = new Intl.NumberFormat('en-IN',{style:'currency',currency:'INR'});
+const names = ['All','Matched','Review','Unmatched'];
+const tabs = [...document.querySelectorAll('nav button')];
+const pageSize = 40;
+let rows = [], inputs = PaisePair.samples, filter = 0, page = 0, importNumber = 0;
+const cash = n => money.format(n/100);
+function save(name, contents) {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([contents],{type:'text/csv;charset=utf-8'}));
+  a.download = name;
+  document.body.append(a);
+  a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href),30000);
+}
+function draw() {
+  tabs.forEach((t,i) => t.setAttribute('aria-pressed', String(filter === i)));
+  const q = $('query').value.trim().toLowerCase();
+  const shown = rows.filter(r => (!filter || r.status === names[filter]) &&
+    (!q || [r.invoice,r.payment].some(x => x && [x.party,x.id,x.ref].some(v => v.toLowerCase().includes(q)))));
+  const start = page*pageSize, stop = Math.min(shown.length, start+pageSize);
+  const body = $('rows'); body.replaceChildren();
+  for (const row of shown.slice(start,stop)) {
+    const tr = body.insertRow();
+    function cell(s, className = '') {
+      const td = tr.insertCell(); td.textContent = s; td.className = className; return td;
+    }
+    const r = row.invoice || row.payment;
+    cell(r.party);
+    for (const rec of [row.invoice,row.payment]) {
+      const c = cell(rec ? rec.id : '—');
+      if (rec) {
+        const small = document.createElement('small');
+        small.textContent = rec.date + (rec.ref ? ' · ' + rec.ref : '');
+        c.append(small);
+      }
+    }
+    cell(cash(r.amount), 'money');
+    const b = document.createElement('span');
+    b.className = 'badge ' + row.status; b.textContent = row.status; cell('').append(b);
+    cell(row.reason);
+  }
+  if (!shown.length) {
+    const c = body.insertRow().insertCell(); c.colSpan = 6;
+    c.textContent = 'No results. Try another status or clear the search.';
+  }
+  $('range').textContent = shown.length ? (start+1) + '–' + stop + ' of ' + shown.length + ' results' : '0 results';
+  $('prev').disabled = page === 0; $('next').disabled = stop >= shown.length;
+}
+function load(source) {
+  const fresh = PaisePair.compare(...source, Number($('days').value));
+  inputs = source; rows = fresh;
+  const sample = source === PaisePair.samples;
+  $('mode').textContent = sample ? 'Sample data' : 'Local files';
+  $('clear').hidden = sample;
+  $('clear').style.display = sample ? 'none' : 'inline-flex';
+  const invoices = rows.filter(r => r.invoice);
+  const matched = rows.filter(r => r.status === 'Matched');
+  const open = rows.filter(r => r.status === 'Unmatched');
+  const countOpen = open.filter(r => r.invoice).length;
+  const total = list => list.reduce((a,r) => a + BigInt(r.invoice.amount),0n);
+  const value = total(matched);
+  $('counts').textContent = invoices.length + ' invoices · ' + rows.filter(r => r.payment).length + ' payments';
+  $('pairs').textContent = matched.length;
+  $('amount').textContent = new Intl.NumberFormat('en-IN',{style:'currency',currency:'INR',maximumFractionDigits:0,minimumFractionDigits:0}).format(value/100n) + '.' + String(value%100n).padStart(2,'0');
+  $('fraction').textContent = Number(value*1000n / total(invoices))/10 + '% of invoiced value';
+  $('reviews').textContent = rows.length - matched.length - open.length;
+  $('unpaired').textContent = open.length;
+  $('split').textContent = countOpen + ' invoice' + (countOpen===1?'':'s') + ' · ' + (open.length-countOpen) + ' payment' + (open.length-countOpen===1?'':'s');
+  filter = 0; page = 0; $('query').value = ''; $('notice').textContent = '';
+  draw();
+}
+tabs.forEach((b,i) => b.onclick = () => { filter = i; page = 0; draw(); });
+$('query').oninput = () => { page = 0; draw(); };
+$('prev').onclick = () => { page--; draw(); };
+$('next').onclick = () => { page++; draw(); };
+$('days').onchange = () => load(inputs);
+$('export').onclick = () => save('paisepair-' + (inputs === PaisePair.samples ? 'sample-' : '') + 'results.csv', PaisePair.exportCSV(rows));
+$('invTemplate').onclick = () => save('invoices-example.csv',PaisePair.samples[0]);
+$('payTemplate').onclick = () => save('payments-example.csv',PaisePair.samples[1]);
+$('import').onclick = () => { $('err').textContent = ''; $('dialog').showModal(); };
+$('cancel').onclick = () => $('dialog').close();
+$('dialog').onclose = () => {
+  importNumber++; $('invoiceInput').value = ''; $('paymentInput').value = ''; $('run').disabled = false;
+};
+$('clear').onclick = () => { load(PaisePair.samples); $('notice').textContent = 'Local data cleared. Showing fictional examples.'; };
+$('run').onclick = async () => {
+  const ticket = ++importNumber;
+  $('run').disabled = true;
+  try {
+    const files = [$('invoiceInput').files[0], $('paymentInput').files[0]];
+    if (!files.every(Boolean)) throw Error('Select both CSV files.');
+    if (files.some(f => f.size > 5000000)) throw Error('Choose files no larger than 5 MB each.');
+    const texts = await Promise.all(files.map(async f => new TextDecoder('utf-8',{fatal:true}).decode(await f.arrayBuffer())));
+    if (ticket !== importNumber || !$('dialog').open) return;
+    if (texts[0].trim() === texts[1].trim()) throw Error('Both files have the same content. Choose two different files.');
+    load(texts);
+    $('dialog').close();
+  } catch(e) {
+    if (ticket === importNumber) $('err').textContent = e instanceof TypeError ? 'Save both files as CSV UTF-8 and try again.' : e.message;
+  } finally { if (ticket === importNumber) $('run').disabled = false; }
+};
+load(inputs);
+</script>
+</body>
+</html>
