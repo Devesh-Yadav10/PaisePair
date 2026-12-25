@@ -51,9 +51,9 @@ dialog{max-width:min(94vw,600px);padding:25px;color:var(--ink);box-shadow:0 16px
 <input id="query" type="search" aria-label="Search party, ID or reference" placeholder="Search party, ID or reference"></div>
 <div class="scroll" tabindex="0" role="region" aria-label="Scrollable results">
 <table><thead><tr><th>Party</th><th>Invoice</th><th>Payment</th><th class="money">Amount</th><th>Status</th><th>Reason</th></tr></thead><tbody id="rows"></tbody></table></div>
-<div class="pages"><span id="range" aria-live="polite"></span><div class="actions"><button id="prev">Previous</button><button id="next">Next</button></div></div>
+<div class="pages"><span id="range" aria-live="polite"></span><div class="actions"><button id="subset" class="text" disabled>Export filtered</button><button id="prev">Previous</button><button id="next">Next</button></div></div>
 </section>
-<details class="note"><summary>How does matching work?</summary><p>Both sides must have the same party and amount, fall within the selected date window and have only one possible partner each. A shared reference must agree when both rows supply one. Party and reference comparisons ignore case and extra spaces.</p><p>Matched pairs appear once. Every review or unmatched entry gets its own row. Amounts count each matched invoice once. Totals and exports include all results, even when filtered. Check the source documents before posting. Closing the page clears the working session.</p></details>
+<details class="note"><summary>How does matching work?</summary><p>Both sides must have the same party and amount, fall within the selected date window and have only one possible partner each. A shared reference must agree when both rows supply one. Party and reference comparisons ignore case and extra spaces.</p><p>Matched pairs appear once. Every review or unmatched entry gets its own row. Amounts count each matched invoice once. Totals and Export all results include every row. Export filtered saves every page matching your search and status. Check the source documents before posting. Closing the page clears the working session.</p></details>
 <noscript>Enable JavaScript to compare CSV files locally.</noscript>
 </main>
 <dialog id="dialog" aria-labelledby="dialogTitle">
@@ -261,11 +261,17 @@ function save(name, contents) {
   a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(a.href),30000);
 }
+function filteredRows() {
+  const q = $('query').value.trim().toLowerCase();
+  return rows.filter(r => (!filter || r.status === names[filter]) &&
+    (!q || [r.invoice,r.payment].some(x => x && [x.party,x.id,x.ref].some(v => v.toLowerCase().includes(q)))));
+}
 function draw() {
   tabs.forEach((t,i) => t.setAttribute('aria-pressed', String(filter === i)));
-  const q = $('query').value.trim().toLowerCase();
-  const shown = rows.filter(r => (!filter || r.status === names[filter]) &&
-    (!q || [r.invoice,r.payment].some(x => x && [x.party,x.id,x.ref].some(v => v.toLowerCase().includes(q)))));
+  const shown = filteredRows();
+  const subset = $('subset');
+  subset.disabled = !shown.length || (!filter && !$('query').value.trim());
+  subset.textContent = subset.disabled ? 'Export filtered' : 'Export filtered (' + shown.length + ')';
   const start = page*pageSize, stop = Math.min(shown.length, start+pageSize);
   const body = $('rows'); body.replaceChildren();
   for (const row of shown.slice(start,stop)) {
@@ -324,6 +330,11 @@ $('prev').onclick = () => { page--; draw(); };
 $('next').onclick = () => { page++; draw(); };
 $('days').onchange = () => load(inputs);
 $('export').onclick = () => save('paisepair-' + (inputs === PaisePair.samples ? 'sample-' : '') + 'results.csv', PaisePair.exportCSV(rows));
+$('subset').onclick = () => {
+  if ($('subset').disabled) return;
+  const label = inputs === PaisePair.samples ? 'sample-' : '';
+  save('paisepair-' + label + 'filtered.csv', PaisePair.exportCSV(filteredRows()));
+};
 $('invTemplate').onclick = () => save('invoices-example.csv',PaisePair.samples[0]);
 $('payTemplate').onclick = () => save('payments-example.csv',PaisePair.samples[1]);
 $('import').onclick = () => { $('err').textContent = ''; $('dialog').showModal(); };

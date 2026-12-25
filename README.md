@@ -6,7 +6,7 @@ Compare two INR spreadsheets offline. PaisePair pairs each invoice with at most 
 
 1. Open [PaisePair.html](./PaisePair.html) on GitHub and choose **Download raw file**. Open the saved file in a recent browser with JavaScript enabled.
 2. The sample includes seven fictional invoices and eight payments. With a three-day window, four pairs total **₹50,290.50**, five individual records need review and two have no match.
-3. Select **Review** and search for `Banyan`. Two payments could cover the same ₹5,800 invoice. All three records stay visible so you can check the source documents.
+3. Select **Review** and search for `Banyan`. Two payments could cover the same ₹5,800 invoice. Choose **Export filtered (3)** to save just these three records for review. The filter applies across every page and leaves the overall totals unchanged.
 4. Choose **Import CSVs** to download example files or compare your own. **Export all results** saves every record, including those hidden by the current filter.
 
 The app makes no network requests. It keeps the comparison in memory. Use **Clear & load sample** or close the tab when finished. Input files and downloaded reports remain on your device. Keep real records outside the repository.

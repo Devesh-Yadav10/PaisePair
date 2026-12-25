@@ -123,13 +123,33 @@ test('page controls with a minimal DOM including file import, filters, export an
   ids.export.onclick();
   assert.equal(await downloads[0].href.text(),exportCSV(compare(...samples)).slice(1));
   assert.match(downloads[0].download,/sample/);
+  ids.subset.onclick();
+  assert.equal(downloads[1].download,'paisepair-sample-filtered.csv');
+  const selected = await downloads[1].href.text();
+  assert.equal(selected.trim().split('\r\n').length,4);
+  assert.ok(!selected.includes('Marigold') && selected.includes('Banyan'));
+  ids.query.value = 'nonexistent'; ids.query.oninput();
+  assert.equal(ids.subset.disabled,true);
+  ids.subset.onclick();
+  assert.equal(downloads.length,2);
   async function submit(i, p) {
     ids.import.onclick();
     ids.invoiceInput.files = [new Blob([i])];
     ids.paymentInput.files = [new Blob([p])];
     await ids.run.onclick();
   }
+  const many = header + Array.from({length:51},(_,n)=>'I'+n+',2024-03-01,Harbour,10,').join('\n');
+  await submit(many,payment);
+  assert.equal(ids.subset.disabled,true);
+  ids.query.value='Harbour'; ids.query.oninput();
+  assert.equal(ids.rows.children.length,40);
+  ids.next.onclick();
+  assert.equal(ids.rows.children.length,11);
+  ids.subset.onclick();
+  assert.equal(downloads[2].download,'paisepair-filtered.csv');
+  assert.equal((await downloads[2].href.text()).trim().split('\r\n').length,52);
   await submit(invoice,payment);
+  assert.equal(ids.subset.disabled,true);
   assert.equal(ids.dialog.open,false);
   assert.equal(ids.mode.textContent,'Local files');
   assert.equal(ids.pairs.textContent,1);
