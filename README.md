@@ -14,6 +14,8 @@ Open the downloaded HTML file in a desktop browser. It starts with fictional rec
 
 The app makes no network requests. It keeps the comparison in memory. Use **Clear & load sample** or close the tab when finished. Input files and downloaded reports remain on your device. Keep real records outside the repository.
 
+If a payment looks wrong, check the bank CSV for missing entries or repeated references in [StatementCheck](https://github.com/Leoooo07/StatementCheck) before accepting the match. [Explore all five finance tools](https://github.com/Leoooo07).
+
 ## Prepare the CSV files
 
 Save each table as comma-separated UTF-8. Use one row per transaction. Each file needs a header and at least one data row. The limit is 20,000 data rows and 5 MB per file.
