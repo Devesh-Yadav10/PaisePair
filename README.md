@@ -2,12 +2,15 @@
 
 Compare two INR spreadsheets offline. PaisePair pairs each invoice with at most one payment and shows why the remaining records need attention. It runs from a single HTML file or the command line.
 
+[**Download PaisePair.html**](https://github.com/Leoooo07/PaisePair/releases/download/v0.1.0/PaisePair.html) · [Release notes](https://github.com/Leoooo07/PaisePair/releases/tag/v0.1.0) · [Source ZIP](https://github.com/Leoooo07/PaisePair/archive/refs/heads/main.zip) · [Give feedback](https://github.com/Leoooo07/PaisePair/issues/new?template=feedback.yml)
+
+Open the downloaded HTML file in a desktop browser. It starts with fictional records and runs offline. The source ZIP includes the tests and command-line tool.
+
 ## Try the sample in a browser
 
-1. Open [PaisePair.html](./PaisePair.html) on GitHub and choose **Download raw file**. Open the saved file in a recent browser with JavaScript enabled.
-2. The sample includes seven fictional invoices and eight payments. With a three-day window, four pairs total **₹50,290.50**, five individual records need review and two have no match.
-3. Select **Review** and search for `Banyan`. Two payments could cover the same ₹5,800 invoice. Choose **Export filtered (3)** to save just these three records for review. The filter applies across every page and leaves the overall totals unchanged.
-4. Choose **Import CSVs** to download example files or compare your own. **Export all results** saves every record, including those hidden by the current filter.
+1. The sample includes seven fictional invoices and eight payments. With a three-day window, four pairs total **₹50,290.50**, five individual records need review and two have no match.
+2. Select **Review** and search for `Banyan`. Two payments could cover the same ₹5,800 invoice. Choose **Export filtered (3)** to save just these three records for review. The filter applies across every page and leaves the overall totals unchanged.
+3. Choose **Import CSVs** to download example files or compare your own. **Export all results** saves every record, including those hidden by the current filter.
 
 The app makes no network requests. It keeps the comparison in memory. Use **Clear & load sample** or close the tab when finished. Input files and downloaded reports remain on your device. Keep real records outside the repository.
 
@@ -66,6 +69,8 @@ The optional final argument sets the date window in whole days from 0 to 365. It
 
 ## Contributing
 
-See [CONTRIBUTING.md](./CONTRIBUTING.md) for the test workflow and how to report a mismatch safely. The initial implementation was built with AI assistance. All examples are fictional.
+[First contribution · Search with repeated spaces](https://github.com/Leoooo07/PaisePair/issues/1) · [Contribution guide](./CONTRIBUTING.md)
+
+The initial implementation was built with AI assistance. All examples are fictional.
 
 [MIT license](./LICENSE)
