@@ -5,7 +5,7 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const {spawnSync} = require('node:child_process');
-const {compare, exportCSV, samples} = require('./cli.cjs');
+const {compare, exportCSV, samples, candidatePage} = require('./cli.cjs');
 const header = 'id,date,party,amount,reference\n';
 const invoice = header + 'I1,2024-02-29,Maple Works,80.05,PO1';
 const payment = header + 'P1,03/03/2024,  maple  works ,80.05,po1';
@@ -69,11 +69,32 @@ test('spreadsheet-triggering input is neutralized on export', () => {
   const out = exportCSV(compare(invoice.replace('I1','=2+2'),payment.replace('P1','@test')));
   assert.ok(out.includes("\"'=2+2\"")); assert.ok(out.includes("\"'@test\""));
 });
+test('review reveals the fifth candidate and respects both ends of the date window', () => {
+  const payments = header + ['2024-03-03','2024-02-28','2024-02-29','2024-03-01','2024-02-26',
+    '2024-03-04','2024-02-25'].map((d,i)=>'P'+i+','+d+',Maple Works,80.05,REF'+i).join('\n');
+  const rows = compare(invoice, payments);
+  const before = exportCSV(rows);
+  const first = candidatePage(rows[0]);
+  assert.equal(first.count,5);
+  assert.deepEqual(Array.from(first.items,r=>r.id),['P4','P1','P2','P3','P0']);
+  assert.equal(first.items[4].date,'2024-03-03');
+  assert.equal(first.items[4].ref,'REF0');
+  assert.equal(candidatePage(rows[1]).items[0].id,'I1');
+  assert.equal(candidatePage(rows[0],1),null);
+  assert.equal(candidatePage(rows.at(-1)),null);
+  assert.equal(candidatePage(compare(invoice,payment)[0]),null);
+  assert.equal(rows.filter(r=>r.status==='Review').length,6);
+  assert.equal(exportCSV(rows),before);
+});
 test('dense input stays ambiguous without assigning by order', () => {
   const make = prefix => header + Array.from({length:20000},(_,i)=>prefix+i+',2026-04-01,V,12,').join('\n');
   const r=compare(make('A'),make('B'));
   assert.equal(r.length,40000);
   assert.ok(r.every(x=>x.status==='Review' && x.reason.startsWith('20000 candidates')));
+  assert.equal(candidatePage(r[0]).items.length,20);
+  assert.equal(candidatePage(r[0],999).items.at(-1).id,'B19999');
+  assert.equal(candidatePage(r.at(-1),999).items.at(-1).id,'A19999');
+  assert.equal(candidatePage(r[0],1000),null);
 });
 test('CLI produces a report and refuses to overwrite it', t => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(),'paisepair-test-'));
@@ -89,7 +110,7 @@ test('CLI produces a report and refuses to overwrite it', t => {
   assert.match(run().stderr,/exists/);
 });
 
-test('page controls with a minimal DOM including file import, filters, export and reset', async () => {
+function page() {
   const vm = require('node:vm');
   const html = fs.readFileSync(path.join(__dirname, 'PaisePair.html'), 'utf8');
   const downloads = [];
@@ -115,6 +136,52 @@ test('page controls with a minimal DOM including file import, filters, export an
   for (const script of html.matchAll(/<script[^>]*>([\s\S]*?)<\/script>/g)) {
     vm.runInContext(script[1],context);
   }
+  return {ids, tabs, downloads};
+}
+
+test('review dialog paginates one record, shows references as text and clears on close', async () => {
+  const {ids,tabs,downloads} = page();
+  ids.invTemplate.onclick(); ids.payTemplate.onclick();
+  assert.equal(await downloads[0].href.text(), samples[0]);
+  assert.equal(await downloads[1].href.text(), samples[1]);
+  const many = header + Array.from({length:21},(_,i)=>
+    'P'+i+',2024-03-01,Maple Works,80.05,'+(i===20?'<b>last</b>':'')).join('\n');
+  ids.import.onclick();
+  ids.invoiceInput.files = [new Blob([invoice])];
+  ids.paymentInput.files = [new Blob([many])];
+  await ids.run.onclick();
+  tabs[2].onclick();
+  ids.query.value='I1'; ids.query.oninput();
+  const open = () => ids.rows.children[0].children[5].children[0].onclick();
+  open();
+  assert.equal(ids.review.open,true);
+  assert.equal(ids.reviewTitle.textContent,'Possible payments');
+  assert.match(ids.sourceRecord.textContent,/I1.*80.05.*PO1/);
+  assert.equal(ids.candidates.children.length,20);
+  assert.equal(ids.candidates.children[0].children[0].textContent,'No reference');
+  ids.later.onclick();
+  assert.equal(ids.candidateRange.textContent,'21 of 21');
+  assert.equal(ids.candidates.children.length,1);
+  assert.equal(ids.later.disabled,true);
+  assert.equal(ids.candidates.children[0].children[0].textContent,'Reference <b>last</b>');
+  ids.earlier.onclick();
+  assert.equal(ids.candidates.start,1);
+  ids.closeReview.onclick();
+  assert.equal(ids.review.open,false);
+  assert.equal(ids.candidates.children.length,0);
+  assert.equal(ids.sourceRecord.textContent,'');
+  assert.equal(ids.later.onclick,null);
+  assert.equal(ids.query.value,'I1');
+  assert.equal(ids.rows.children.length,1);
+  ids.query.value='P20'; ids.query.oninput();
+  open();
+  assert.equal(ids.reviewTitle.textContent,'Possible invoices');
+  assert.equal(ids.candidates.children[0].textContent,'I1 · 2024-02-29');
+  assert.equal(ids.pairs.textContent,0);
+});
+
+test('page controls with a minimal DOM including file import, filters, export and reset', async () => {
+  const {ids,tabs,downloads} = page();
   assert.equal(ids.amount.textContent,'₹50,290.50');
   tabs[2].onclick();
   assert.equal(ids.rows.children.length,5);

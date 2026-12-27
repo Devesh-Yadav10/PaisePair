@@ -27,6 +27,10 @@ td small{display:block;font-size:12px;line-height:1.6}tbody tr:hover{background:
 dialog{max-width:min(94vw,600px);padding:25px;color:var(--ink);box-shadow:0 16px 80px #051b2033}dialog::backdrop{background:#10282570}dialog p{margin:10px 0}dialog label{display:block;font-weight:600;margin-top:14px}input[type=file]{width:100%;margin-top:5px;font-size:14px;font-weight:400}dialog .bar{margin-top:15px}.error{color:var(--red);font-weight:600}code{font-size:13px;background:#eff3ef;padding:2px 4px}#notice{font-size:13px;overflow-wrap:anywhere}#notice:empty{display:none}
 @media(max-width:860px){.cards{grid-template-columns:1fr 1fr;gap:10px}.intro{margin:24px 0 14px}.controls{padding:12px}.card{padding:14px}.settings{gap:6px}.intro>.actions{margin-top:5px}}
 @media(max-width:550px){.local{font-size:11px;gap:4px}.logo{font-size:19px}.card b{font-size:21px}header>div{height:58px}.card span,.card small{font-size:12px}nav{gap:0}nav button{font-size:12px;padding:7px}.controls input{flex:1 1 100%}.pages{padding:10px;font-size:12px}.note p{font-size:13px}dialog{padding:18px}.actions{gap:5px}.intro button{font-size:13px}}
+#review{width:94vw;overflow-wrap:anywhere}#review .bar{margin-top:0}
+#candidates{max-height:42vh;overflow:auto;margin:12px 0 0;padding-left:36px}
+#candidates li{padding:9px 6px;border-top:1px solid var(--line);font-variant-numeric:tabular-nums}
+#candidates small{display:block}.inspect{display:block;padding:4px 0;margin-top:4px}
 </style>
 </head>
 <body>
@@ -56,6 +60,14 @@ dialog{max-width:min(94vw,600px);padding:25px;color:var(--ink);box-shadow:0 16px
 <details class="note"><summary>How does matching work?</summary><p>Both sides must have the same party and amount, fall within the selected date window and have only one possible partner each. A shared reference must agree when both rows supply one. Party and reference comparisons ignore case and extra spaces.</p><p>Matched pairs appear once. Every review or unmatched entry gets its own row. Amounts count each matched invoice once. Totals and Export all results include every row. Export filtered saves every page matching your search and status. Check the source documents before posting. Closing the page clears the working session.</p></details>
 <noscript>Enable JavaScript to compare CSV files locally.</noscript>
 </main>
+<dialog id="review" aria-labelledby="reviewTitle" aria-describedby="sourceRecord">
+<div class="bar"><h2 id="reviewTitle"></h2><button id="closeReview" autofocus>Close</button></div>
+<p id="sourceRecord"></p>
+<p>Same party and amount within the selected date window. Check the references before posting. Viewing candidates leaves all matches unchanged.</p>
+<div class="bar"><span id="candidateRange" role="status"></span>
+<div class="actions"><button id="earlier">Previous</button><button id="later">Next</button></div></div>
+<ol id="candidates" tabindex="0" aria-label="Candidates by date"></ol>
+</dialog>
 <dialog id="dialog" aria-labelledby="dialogTitle">
 <h2 id="dialogTitle">Import two CSV files</h2>
 <p>Use one UTF-8 file for invoices and one for payments. Enter positive INR amounts and a unique ID per record. Use <strong>DD/MM/YYYY</strong> or <strong>YYYY-MM-DD</strong>.</p>
@@ -171,8 +183,17 @@ const PaisePair = (() => {
     const group = groups.get(r.key) || [];
     const start = lowerBound(group, r.time - days);
     const count = lowerBound(group, r.time + days + 1) - start;
-    return {count, only: count === 1 ? group[start] : null,
+    return {group, start, count, only: count === 1 ? group[start] : null,
       ids: group.slice(start, start + Math.min(4, count)).map(q => q.id)};
+  }
+  // Keep a range in the shared sorted group, never a list of every possible pair.
+  const reviewRanges = new WeakMap();
+  function candidatePage(row, page = 0) {
+    const range = reviewRanges.get(row);
+    const offset = page * 20;
+    if (!range || !Number.isInteger(page) || page < 0 || offset >= range.count) return null;
+    const {group, start, count} = range;
+    return {offset, count, items: group.slice(start + offset, start + Math.min(count, offset + 20))};
   }
   function compare(invoicesText, paymentsText, days = 3) {
     if (!Number.isInteger(days) || days < 0 || days > 365) fail('Choose a whole number from 0 to 365 days.');
@@ -201,8 +222,10 @@ const PaisePair = (() => {
         reason = (gap === 0 ? 'Same day' : gap + (gap === 1 ? ' day apart' : ' days apart')) +
           (entry.ref && other.ref ? ' • same reference' : ' • unique pair');
       }
-      rows.push({status, reason, invoice: invoiceSide ? entry : null,
-        payment: invoiceSide ? (status === 'Matched' ? other : null) : entry});
+      const row = {status, reason, invoice: invoiceSide ? entry : null,
+        payment: invoiceSide ? (status === 'Matched' ? other : null) : entry};
+      if (status === 'Review') reviewRanges.set(row, candidates);
+      rows.push(row);
     }
     for (const i of invoices) assess(i, true);
     for (const p of payments) assess(p, false);
@@ -241,7 +264,7 @@ const PaisePair = (() => {
     'PAY-507,2026-04-13,River Loom,8280,PO-23\n' +
     'PAY-508,2026-04-19,Sunline Supply,710,\n'
   ];
-  return {compare, exportCSV, samples};
+  return {compare, exportCSV, samples, candidatePage};
 })();
 </script>
 <script>
@@ -266,6 +289,42 @@ function filteredRows() {
   return rows.filter(r => (!filter || r.status === names[filter]) &&
     (!q || [r.invoice,r.payment].some(x => x && [x.party,x.id,x.ref].some(v => v.toLowerCase().includes(q)))));
 }
+function inspect(row) {
+  const record = row.invoice || row.payment;
+  const reference = r => r.ref ? 'Reference ' + r.ref : 'No reference';
+  $('reviewTitle').textContent = row.invoice ? 'Possible payments' : 'Possible invoices';
+  $('sourceRecord').textContent = [record.id, record.party, cash(record.amount), record.date, reference(record)].join(' · ');
+  function show(index) {
+    const {offset, count, items} = PaisePair.candidatePage(row, index);
+    const list = $('candidates');
+    list.replaceChildren();
+    list.start = offset + 1;
+    for (const candidate of items) {
+      const item = document.createElement('li');
+      item.textContent = candidate.id + ' · ' + candidate.date;
+      const ref = document.createElement('small');
+      ref.textContent = reference(candidate);
+      item.append(ref);
+      list.append(item);
+    }
+    list.scrollTop = 0;
+    const end = offset + items.length;
+    const visible = items.length === 1 ? String(end) : (offset + 1) + '–' + end;
+    $('candidateRange').textContent = visible + ' of ' + count;
+    $('earlier').disabled = offset === 0;
+    $('later').disabled = end === count;
+    $('earlier').onclick = () => show(index - 1);
+    $('later').onclick = () => show(index + 1);
+  }
+  show(0);
+  $('review').showModal();
+}
+$('closeReview').onclick = () => $('review').close();
+$('review').onclose = () => {
+  $('sourceRecord').textContent = $('candidateRange').textContent = '';
+  $('candidates').replaceChildren();
+  $('earlier').onclick = $('later').onclick = null;
+};
 function draw() {
   tabs.forEach((t,i) => t.setAttribute('aria-pressed', String(filter === i)));
   const shown = filteredRows();
@@ -292,7 +351,16 @@ function draw() {
     cell(cash(r.amount), 'money');
     const b = document.createElement('span');
     b.className = 'badge ' + row.status; b.textContent = row.status; cell('').append(b);
-    cell(row.reason);
+    const reason = cell(row.reason);
+    if (row.status === 'Review') {
+      const button = document.createElement('button');
+      button.className = 'text inspect';
+      button.textContent = 'View candidates';
+      button.setAttribute('aria-label', 'View candidates for ' + (row.invoice ? 'invoice ' : 'payment ') + r.id);
+      button.setAttribute('aria-haspopup', 'dialog');
+      button.onclick = () => inspect(row);
+      reason.append(button);
+    }
   }
   if (!shown.length) {
     const c = body.insertRow().insertCell(); c.colSpan = 6;

@@ -2,14 +2,14 @@
 
 Compare two INR spreadsheets offline. PaisePair pairs each invoice with at most one payment and shows why the remaining records need attention. It runs from a single HTML file or the command line.
 
-[**Download PaisePair.html**](https://github.com/Leoooo07/PaisePair/releases/download/v0.1.0/PaisePair.html) · [Release notes](https://github.com/Leoooo07/PaisePair/releases/tag/v0.1.0) · [Source ZIP](https://github.com/Leoooo07/PaisePair/archive/refs/heads/main.zip) · [Give feedback](https://github.com/Leoooo07/PaisePair/issues/new?template=feedback.yml)
+[**Download PaisePair.html**](https://github.com/Leoooo07/PaisePair/releases/latest/download/PaisePair.html) · [Release notes](https://github.com/Leoooo07/PaisePair/releases/latest) · [Source ZIP](https://github.com/Leoooo07/PaisePair/archive/refs/heads/main.zip) · [Give feedback](https://github.com/Leoooo07/PaisePair/issues/new?template=feedback.yml)
 
 Open the downloaded HTML file in a desktop browser. It starts with fictional records and runs offline. The source ZIP includes the tests and command-line tool.
 
 ## Try the sample in a browser
 
 1. The sample includes seven fictional invoices and eight payments. With a three-day window, four pairs total **₹50,290.50**, five individual records need review and two have no match.
-2. Select **Review** and search for `Banyan`. Two payments could cover the same ₹5,800 invoice. Choose **Export filtered (3)** to save just these three records for review. The filter applies across every page and leaves the overall totals unchanged.
+2. Select **Review** and search for `Banyan`. Choose **View candidates** on invoice `INV-103`. Payments `PAY-503` and `PAY-504` are both ₹5,800, one day before and one day after the invoice. Neither is assigned. Close the list and choose **Export filtered (3)** to save the three records.
 3. Choose **Import CSVs** to download example files or compare your own. **Export all results** saves every record, including those hidden by the current filter.
 
 The app makes no network requests. It keeps the comparison in memory. Use **Clear & load sample** or close the tab when finished. Input files and downloaded reports remain on your device. Keep real records outside the repository.
@@ -55,6 +55,8 @@ The matcher groups entries by party and exact amount in paise. It ignores case a
 | Matched | Each entry is the other's only candidate. When both supply a reference, the references agree. |
 | Review | Either side has competing candidates, or both references are present and conflict. A reference alone cannot break a tie. |
 | Unmatched | No entry on the other side has the same party and amount within the date window. |
+
+**View candidates** lists possible payments or invoices by date, 20 at a time. You can check every ID, date and reference even when a search hides other rows. Opening the list cannot assign a payment. CSV reports keep the short reason with up to four candidate IDs. Filtered exports include every page of the current results.
 
 A matched pair occupies one result row. All other entries have a row each. The matched total counts each invoice once. Check proposed matches against source documents before posting. Split payments, batches, net deductions, refunds and currency conversion require manual reconciliation.
 
