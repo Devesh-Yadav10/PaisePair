@@ -73,7 +73,7 @@ The optional final argument sets the date window in whole days from 0 to 365. It
 
 ## Contributing
 
-[First contribution · Search with repeated spaces](https://github.com/Leoooo07/PaisePair/issues/1) · [Contribution guide](./CONTRIBUTING.md)
+See how a report about [repeated spaces in party search](https://github.com/Leoooo07/PaisePair/issues/1) led to a [proposed fix](https://github.com/Leoooo07/PaisePair/pull/2). Before starting a change, check [open pull requests](https://github.com/Leoooo07/PaisePair/pulls) and read the [contribution guide](./CONTRIBUTING.md).
 
 The initial implementation was built with AI assistance. All examples are fictional.
 
